@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.4.0-beta.2 - 2026-11-30
+
+- Gracefully fall back to `UnknownContent` (`[未知消息]`) in `decodePayload` and `Reply.decode` when a message payload is not a valid JSON object or its decoder throws, preventing malformed messages from failing conversation list or history sync.
+
 ## 1.4.0-beta.1 - 2026-09-15
 
 - Add pull-request and main-branch CI for the SDK build, type checks, lint and unit tests, plus `test:unit` for testing an existing build.

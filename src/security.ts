@@ -1,167 +1,165 @@
-
 import CryptoJS from 'crypto-js';
 // import { StorageType, Direction,PreKeyType, SessionRecordType, SignalProtocolAddress, PreKeyPairType, KeyPairType, SignedPreKeyPairType, KeyHelper, SessionBuilder, SessionCipher, DeviceType, SignedPublicPreKeyType } from '@privacyresearch/libsignal-protocol-typescript';
-import * as buffer from "buffer";
+import * as buffer from 'buffer';
 export class SecurityManager {
-
-    aesKey!: string // 消息加解密的aes key
-    aesIV!: string // 消息aes iv
-    registrationID!: number // 注册ID
-    // store!: SignalProtocolStore
-    deviceID: number = 2
-    private static instance: SecurityManager
-    public static shared() {
-        if (!this.instance) {
-            this.instance = new SecurityManager();
-            // this.instance.store = new SignalProtocolStore()
-        }
-        return this.instance;
+  aesKey!: string; // 消息加解密的aes key
+  aesIV!: string; // 消息aes iv
+  registrationID!: number; // 注册ID
+  // store!: SignalProtocolStore
+  deviceID: number = 2;
+  private static instance: SecurityManager;
+  public static shared() {
+    if (!this.instance) {
+      this.instance = new SecurityManager();
+      // this.instance.store = new SignalProtocolStore()
     }
-    private constructor() {
+    return this.instance;
+  }
+  private constructor() {}
 
+  // public set identityKey(identityKeyPair: KeyPairType<ArrayBuffer> | undefined) {
+  //     this.store.put("identityKey", identityKeyPair)
+  // }
+
+  // public async initSignal() {
+  //     const registrationId = KeyHelper.generateRegistrationId();
+  //     this.registrationID = registrationId
+  //     this.store.put("registrationId", registrationId)
+
+  //     const identityKeyPair = await KeyHelper.generateIdentityKeyPair();
+  //     this.store.put("identityKey", identityKeyPair)
+  // }
+
+  // public async generateSignedPreKey() {
+  //     const identityKeyPair = await this.store.getIdentityKeyPair()
+  //     const signedPreKeyId = Math.floor(10000 * Math.random());
+  //     const signedPreKey = await KeyHelper.generateSignedPreKey(
+  //         identityKeyPair!,
+  //         signedPreKeyId
+  //     );
+  //     this.store.storeSignedPreKey(signedPreKeyId, signedPreKey.keyPair);
+
+  //     const publicSignedPreKey: SignedPublicPreKeyType = {
+  //         keyId: signedPreKeyId,
+  //         publicKey: signedPreKey.keyPair.pubKey,
+  //         signature: signedPreKey.signature,
+  //       };
+
+  //     return publicSignedPreKey
+  // }
+
+  // public async generatePreKeys() :Promise<PreKeyType[]> {
+  //     const baseKeyId = Math.floor(10000 * Math.random());
+  //     const  publicPreKey1  = await this.generatePreKey(baseKeyId)
+  //     const  publicPreKey2  = await this.generatePreKey(baseKeyId+1)
+  //     return [publicPreKey1,publicPreKey2]
+
+  // }
+
+  // public async generatePreKey(keyID:number) {
+  //     const preKey = await KeyHelper.generatePreKey(keyID);
+  //     this.store.storePreKey(`${keyID}`, preKey.keyPair);
+
+  //     const publicPreKey: PreKeyType = {
+  //         keyId: preKey.keyId,
+  //         publicKey: preKey.keyPair.pubKey,
+  //       };
+  //       return publicPreKey
+  // }
+
+  // public async signalDecrypt(recipientID: string, messageData: Uint8Array): Promise<ArrayBuffer> {
+  //     // const recipientAddress = new SignalProtocolAddress(recipientID, this.deviceID);
+
+  //     // const cipher = new SessionCipher(this.store, recipientAddress);
+
+  //     // let type = messageData[0]
+  //     // let message = messageData.subarray(1)
+
+  //     // const encodedString = uint8ArrayToString(message)
+
+  //     // console.log('type--->',type)
+  //     // let messageBuff = Uint8Array.from(Buffer.from(encodedString, "base64")).buffer
+  //     // if (type === 3) {
+
+  //     //     return cipher.decryptPreKeyWhisperMessage(messageBuff)
+  //     // }
+  //     // return cipher.decryptWhisperMessage(messageBuff)
+
+  //     return messageData.buffer
+  // }
+
+  public async signalEncrypt(recipientID: string, contentData: Uint8Array) {
+    // const recipientAddress = new SignalProtocolAddress(recipientID, this.deviceID);
+    // const cipher = new SessionCipher(this.store, recipientAddress);
+
+    // const message = await cipher.encrypt(contentData.buffer)
+    // const messageBase64 = Buffer.from(this.stringToUint(message.body ?? "")).toString("base64")
+    // const messageUint8s = this.stringToUint(messageBase64)
+
+    // return Uint8Array.from([message.type, ...messageUint8s])
+
+    return contentData;
+  }
+
+  // public async signalProcessSession(recipientID: string, deviceType: DeviceType) {
+  //     const recipientAddress = new SignalProtocolAddress(recipientID, this.deviceID);
+  //     const sessionBuilder = new SessionBuilder(this.store, recipientAddress);
+  //     const session = await sessionBuilder.processPreKey(deviceType)
+  //     return session
+  // }
+
+  public stringToUint(str: string): number[] {
+    // let string = unescape(encodeURIComponent(str));
+    const charList = str.split('');
+    const uintArray = new Array<number>();
+    for (const v of charList) {
+      uintArray.push(v.charCodeAt(0));
     }
+    return uintArray;
+  }
 
-    // public set identityKey(identityKeyPair: KeyPairType<ArrayBuffer> | undefined) {
-    //     this.store.put("identityKey", identityKeyPair)
-    // }
+  public encryption(message: string) {
+    const actMsgKeyBytes = CryptoJS.AES.encrypt(
+      CryptoJS.enc.Utf8.parse(message),
+      CryptoJS.enc.Utf8.parse(this.aesKey),
+      {
+        keySize: 128 / 8,
+        iv: CryptoJS.enc.Utf8.parse(this.aesIV),
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7,
+      },
+    );
+    const actMsgKey = actMsgKeyBytes.toString();
+    return actMsgKey;
+  }
 
+  public decryption(message: Uint8Array) {
+    const messageStr = this.uintToString(Array.from(message));
+    const messagedecBase64 = CryptoJS.enc.Base64.parse(messageStr);
+    const decrypted = CryptoJS.AES.decrypt(
+      CryptoJS.enc.Base64.stringify(messagedecBase64),
+      CryptoJS.enc.Utf8.parse(this.aesKey),
+      {
+        keySize: 128 / 8,
+        iv: CryptoJS.enc.Utf8.parse(this.aesIV),
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7,
+      },
+    );
+    return Uint8Array.from(buffer.Buffer.from(decrypted.toString(CryptoJS.enc.Utf8)));
+  }
 
-    // public async initSignal() {
-    //     const registrationId = KeyHelper.generateRegistrationId();
-    //     this.registrationID = registrationId
-    //     this.store.put("registrationId", registrationId)
-
-    //     const identityKeyPair = await KeyHelper.generateIdentityKeyPair();
-    //     this.store.put("identityKey", identityKeyPair)
-    // }
-
-    // public async generateSignedPreKey() {
-    //     const identityKeyPair = await this.store.getIdentityKeyPair()
-    //     const signedPreKeyId = Math.floor(10000 * Math.random());
-    //     const signedPreKey = await KeyHelper.generateSignedPreKey(
-    //         identityKeyPair!,
-    //         signedPreKeyId
-    //     );
-    //     this.store.storeSignedPreKey(signedPreKeyId, signedPreKey.keyPair);
-
-    //     const publicSignedPreKey: SignedPublicPreKeyType = {
-    //         keyId: signedPreKeyId,
-    //         publicKey: signedPreKey.keyPair.pubKey,
-    //         signature: signedPreKey.signature,
-    //       };
-
-    //     return publicSignedPreKey
-    // }
-
-    // public async generatePreKeys() :Promise<PreKeyType[]> {
-    //     const baseKeyId = Math.floor(10000 * Math.random());
-    //     const  publicPreKey1  = await this.generatePreKey(baseKeyId)
-    //     const  publicPreKey2  = await this.generatePreKey(baseKeyId+1)
-    //     return [publicPreKey1,publicPreKey2]
-        
-    // }
-
-    // public async generatePreKey(keyID:number) {
-    //     const preKey = await KeyHelper.generatePreKey(keyID);
-    //     this.store.storePreKey(`${keyID}`, preKey.keyPair);
-
-    //     const publicPreKey: PreKeyType = {
-    //         keyId: preKey.keyId,
-    //         publicKey: preKey.keyPair.pubKey,
-    //       };
-    //       return publicPreKey
-    // }
-
-    // public async signalDecrypt(recipientID: string, messageData: Uint8Array): Promise<ArrayBuffer> {
-    //     // const recipientAddress = new SignalProtocolAddress(recipientID, this.deviceID);
-
-    //     // const cipher = new SessionCipher(this.store, recipientAddress);
-
-    //     // let type = messageData[0]
-    //     // let message = messageData.subarray(1)
-
-    //     // const encodedString = uint8ArrayToString(message)
-
-    //     // console.log('type--->',type)
-    //     // let messageBuff = Uint8Array.from(Buffer.from(encodedString, "base64")).buffer
-    //     // if (type === 3) {
-
-    //     //     return cipher.decryptPreKeyWhisperMessage(messageBuff)
-    //     // }
-    //     // return cipher.decryptWhisperMessage(messageBuff)
-
-    //     return messageData.buffer
-    // }
-
-    public async signalEncrypt(recipientID: string, contentData: Uint8Array) {
-        // const recipientAddress = new SignalProtocolAddress(recipientID, this.deviceID);
-        // const cipher = new SessionCipher(this.store, recipientAddress);
-
-        // const message = await cipher.encrypt(contentData.buffer)
-        // const messageBase64 = Buffer.from(this.stringToUint(message.body ?? "")).toString("base64")
-        // const messageUint8s = this.stringToUint(messageBase64)
-
-
-        // return Uint8Array.from([message.type, ...messageUint8s])
-
-        return contentData
-    }
-
-    // public async signalProcessSession(recipientID: string, deviceType: DeviceType) {
-    //     const recipientAddress = new SignalProtocolAddress(recipientID, this.deviceID);
-    //     const sessionBuilder = new SessionBuilder(this.store, recipientAddress);
-    //     const session = await sessionBuilder.processPreKey(deviceType)
-    //     return session
-    // }
-
-    public stringToUint(str: string): number[] {
-        // let string = unescape(encodeURIComponent(str));
-        const charList = str.split('');
-        const uintArray = new Array<number>();
-        for (const v of charList) {
-            uintArray.push(v.charCodeAt(0));
-        }
-        return uintArray;
-    }
-
-    public encryption(message: string) {
-
-        const actMsgKeyBytes = CryptoJS.AES.encrypt(CryptoJS.enc.Utf8.parse(message), CryptoJS.enc.Utf8.parse(this.aesKey), {
-            keySize: 128 / 8,
-            iv: CryptoJS.enc.Utf8.parse(this.aesIV),
-            mode: CryptoJS.mode.CBC,
-            padding: CryptoJS.pad.Pkcs7
-        })
-        const actMsgKey = actMsgKeyBytes.toString()
-        return actMsgKey
-    }
-
-    public decryption(message: Uint8Array) {
-        const messageStr = this.uintToString(Array.from(message))
-        const messagedecBase64 = CryptoJS.enc.Base64.parse(messageStr)
-        const decrypted = CryptoJS.AES.decrypt(CryptoJS.enc.Base64.stringify(messagedecBase64), CryptoJS.enc.Utf8.parse(this.aesKey), {
-            keySize: 128 / 8,
-            iv: CryptoJS.enc.Utf8.parse(this.aesIV),
-            mode: CryptoJS.mode.CBC,
-            padding: CryptoJS.pad.Pkcs7
-        })
-        return Uint8Array.from(buffer.Buffer.from(decrypted.toString(CryptoJS.enc.Utf8)))
-
-    }
-
-    public encryption2(message: Uint8Array) {
-        const encodedString = String.fromCharCode.apply(null, Array.from(message));
-        const decodedString = decodeURIComponent(escape(encodedString));
-        return this.encryption(decodedString)
-    }
-    public uintToString(array: any[]): string {
-        const encodedString = String.fromCharCode.apply(null, array);
-        // const decodedString = decodeURIComponent(escape(encodedString));
-        return encodedString;
-    }
-
+  public encryption2(message: Uint8Array) {
+    const encodedString = String.fromCharCode.apply(null, Array.from(message));
+    const decodedString = decodeURIComponent(escape(encodedString));
+    return this.encryption(decodedString);
+  }
+  public uintToString(array: any[]): string {
+    const encodedString = String.fromCharCode.apply(null, array);
+    // const decodedString = decodeURIComponent(escape(encodedString));
+    return encodedString;
+  }
 }
-
 
 // // Type guards
 // export function isKeyPairType(kp: any): kp is KeyPairType {
@@ -176,12 +174,9 @@ export class SecurityManager {
 //     return spk?.signature && isPreKeyType(spk)
 // }
 
-
 // interface SignedPreKeyType extends PreKeyType {
 //     signature: ArrayBuffer
 // }
-
-
 
 // // interface PreKeyType {
 // //     keyId: number
@@ -273,97 +268,97 @@ export class SecurityManager {
 //             return false
 //         }
 //     }
-    // async loadPreKey(keyId: string | number): Promise<KeyPairType | undefined> {
-    //     console.log('loadPreKey-->', keyId)
-    //     let res = this.get('25519KeypreKey' + keyId, undefined)
-    //     if (isKeyPairType(res)) {
-    //         res = { pubKey: res.pubKey, privKey: res.privKey }
-    //         return res
-    //     } else if (typeof res === 'undefined') {
-    //         return res
-    //     }
-    //     throw new Error(`stored key has wrong type`)
-    // }
-    // async storePreKey(keyId: number | string, keyPair: KeyPairType): Promise<void> {
-    //     console.log('storePreKey-->', keyId)
-    //     return this.put('25519KeypreKey' + keyId, keyPair)
-    // }
-    // async removePreKey(keyId: number | string): Promise<void> {
-    //     console.log('removePreKey-->', keyId)
-    //     this.remove('25519KeypreKey' + keyId)
-    // }
-    // async storeSession(identifier: string, record: SessionRecordType): Promise<void> {
-    //     console.log('storeSession--->', identifier)
-    //     return this.put('session' + identifier, record)
-    // }
-    // async loadSession(identifier: string): Promise<SessionRecordType | undefined> {
-    //     console.log('loadSession--->', identifier)
-    //     const rec = this.get('session' + identifier, undefined)
-    //     if (typeof rec === 'string') {
-    //         return rec as string
-    //     } else if (typeof rec === 'undefined') {
-    //         return rec
-    //     }
-    //     throw new Error(`session record is not an ArrayBuffer`)
-    // }
-    // async hasSession(identifier: string): Promise<boolean> {
-    //     const session = await this.loadSession(identifier)
-    //     if (session) {
-    //         return true
-    //     }
-    //     return false
-    // }
-    // async loadSignedPreKey(keyId: number | string): Promise<KeyPairType | undefined> {
-    //     console.log('loadSignedPreKey-->', keyId)
-    //     const res = this.get('25519KeysignedKey' + keyId, undefined)
-    //     if (isKeyPairType(res)) {
-    //         return { pubKey: res.pubKey, privKey: res.privKey }
-    //     } else if (typeof res === 'undefined') {
-    //         return res
-    //     }
-    //     throw new Error(`stored key has wrong type`)
-    // }
-    // // TODO: Why is this keyId a number where others are strings?
-    // async storeSignedPreKey(keyId: number | string, keyPair: KeyPairType): Promise<void> {
-    //     console.log('storeSignedPreKey-->', keyId)
-    //     return this.put('25519KeysignedKey' + keyId, keyPair)
-    // }
-    // async removeSignedPreKey(keyId: number | string): Promise<void> {
-    //     console.log('removeSignedPreKey-->', keyId)
-    //     return this.remove('25519KeysignedKey' + keyId)
-    // }
+// async loadPreKey(keyId: string | number): Promise<KeyPairType | undefined> {
+//     console.log('loadPreKey-->', keyId)
+//     let res = this.get('25519KeypreKey' + keyId, undefined)
+//     if (isKeyPairType(res)) {
+//         res = { pubKey: res.pubKey, privKey: res.privKey }
+//         return res
+//     } else if (typeof res === 'undefined') {
+//         return res
+//     }
+//     throw new Error(`stored key has wrong type`)
+// }
+// async storePreKey(keyId: number | string, keyPair: KeyPairType): Promise<void> {
+//     console.log('storePreKey-->', keyId)
+//     return this.put('25519KeypreKey' + keyId, keyPair)
+// }
+// async removePreKey(keyId: number | string): Promise<void> {
+//     console.log('removePreKey-->', keyId)
+//     this.remove('25519KeypreKey' + keyId)
+// }
+// async storeSession(identifier: string, record: SessionRecordType): Promise<void> {
+//     console.log('storeSession--->', identifier)
+//     return this.put('session' + identifier, record)
+// }
+// async loadSession(identifier: string): Promise<SessionRecordType | undefined> {
+//     console.log('loadSession--->', identifier)
+//     const rec = this.get('session' + identifier, undefined)
+//     if (typeof rec === 'string') {
+//         return rec as string
+//     } else if (typeof rec === 'undefined') {
+//         return rec
+//     }
+//     throw new Error(`session record is not an ArrayBuffer`)
+// }
+// async hasSession(identifier: string): Promise<boolean> {
+//     const session = await this.loadSession(identifier)
+//     if (session) {
+//         return true
+//     }
+//     return false
+// }
+// async loadSignedPreKey(keyId: number | string): Promise<KeyPairType | undefined> {
+//     console.log('loadSignedPreKey-->', keyId)
+//     const res = this.get('25519KeysignedKey' + keyId, undefined)
+//     if (isKeyPairType(res)) {
+//         return { pubKey: res.pubKey, privKey: res.privKey }
+//     } else if (typeof res === 'undefined') {
+//         return res
+//     }
+//     throw new Error(`stored key has wrong type`)
+// }
+// // TODO: Why is this keyId a number where others are strings?
+// async storeSignedPreKey(keyId: number | string, keyPair: KeyPairType): Promise<void> {
+//     console.log('storeSignedPreKey-->', keyId)
+//     return this.put('25519KeysignedKey' + keyId, keyPair)
+// }
+// async removeSignedPreKey(keyId: number | string): Promise<void> {
+//     console.log('removeSignedPreKey-->', keyId)
+//     return this.remove('25519KeysignedKey' + keyId)
+// }
 
-    // async removeSession(identifier: string): Promise<void> {
-    //     console.log('removeSession-->', identifier)
-    //     return this.remove('session' + identifier)
-    // }
-    // async removeAllSessions(identifier: string): Promise<void> {
-    //     console.log('removeAllSessions-->', identifier)
-    //     for (const id in this._store) {
-    //         if (id.startsWith('session' + identifier)) {
-    //             delete this._store[id]
-    //         }
-    //     }
-    // }
+// async removeSession(identifier: string): Promise<void> {
+//     console.log('removeSession-->', identifier)
+//     return this.remove('session' + identifier)
+// }
+// async removeAllSessions(identifier: string): Promise<void> {
+//     console.log('removeAllSessions-->', identifier)
+//     for (const id in this._store) {
+//         if (id.startsWith('session' + identifier)) {
+//             delete this._store[id]
+//         }
+//     }
+// }
 
 // }
 
 export function arrayBufferToString(b: ArrayBuffer): string {
-    return uint8ArrayToString(new Uint8Array(b))
+  return uint8ArrayToString(new Uint8Array(b));
 }
 
 export function uint8ArrayToString(arr: Uint8Array): string {
-    const end = arr.length
-    let begin = 0
-    if (begin === end) return ''
-    let chars: number[] = []
-    const parts: string[] = []
-    while (begin < end) {
-        chars.push(arr[begin++])
-        if (chars.length >= 1024) {
-            parts.push(String.fromCharCode(...chars))
-            chars = []
-        }
+  const end = arr.length;
+  let begin = 0;
+  if (begin === end) return '';
+  let chars: number[] = [];
+  const parts: string[] = [];
+  while (begin < end) {
+    chars.push(arr[begin++]);
+    if (chars.length >= 1024) {
+      parts.push(String.fromCharCode(...chars));
+      chars = [];
     }
-    return parts.join('') + String.fromCharCode(...chars)
+  }
+  return parts.join('') + String.fromCharCode(...chars);
 }

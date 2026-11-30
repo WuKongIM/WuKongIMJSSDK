@@ -1,4 +1,4 @@
-import BigNumber from "bignumber.js";
+import BigNumber from 'bignumber.js';
 
 export default class Encoder {
   w: number[] = new Array();
@@ -41,7 +41,7 @@ export default class Encoder {
     this.w.push(b & 0xff);
   }
   writeString(s: string) {
-    if (s && s.length>0) {
+    if (s && s.length > 0) {
       let strArray = this.stringToUint(s);
       this.writeInt16(strArray.length);
       this.w.push(...strArray);

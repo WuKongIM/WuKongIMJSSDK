@@ -1,4 +1,4 @@
-import BigNumber from "bignumber.js";
+import BigNumber from 'bignumber.js';
 
 export default class Decoder {
   data!: Uint8Array;
@@ -34,8 +34,8 @@ export default class Decoder {
   }
   readString(): string {
     const len = this.readInt16();
-    if(len<=0) {
-      return "";
+    if (len <= 0) {
+      return '';
     }
     const strUint8Array = this.data.slice(this.offset, this.offset + len);
     this.offset += len;

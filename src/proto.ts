@@ -4,7 +4,7 @@ import BigNumber from 'bignumber.js';
 import { SecurityManager } from './security';
 import { Md5 } from 'md5-typescript';
 
-let serverVersion = 0 // 服务端返回的协议版本
+let serverVersion = 0; // 服务端返回的协议版本
 /* tslint:disable */
 export enum PacketType {
   Reserved = 0, // 保留位
@@ -23,29 +23,32 @@ export enum PacketType {
 }
 
 export class Setting {
-  receiptEnabled: boolean = false // 消息回执是否开启
-  topic: boolean = false // 是否存在话题
-  private _streamOn: boolean = false
-
+  receiptEnabled: boolean = false; // 消息回执是否开启
+  topic: boolean = false; // 是否存在话题
+  private _streamOn: boolean = false;
 
   public get streamOn(): boolean {
-    return this._streamOn
+    return this._streamOn;
   }
 
   public toUint8(): number {
-    return this.boolToInt(this.receiptEnabled) << 7 | this.boolToInt(this.topic) << 3 | this.boolToInt(this.streamOn) << 1
+    return (
+      (this.boolToInt(this.receiptEnabled) << 7) |
+      (this.boolToInt(this.topic) << 3) |
+      (this.boolToInt(this.streamOn) << 1)
+    );
   }
 
   public static fromUint8(v: number): Setting {
-    let setting = new Setting()
-    setting.receiptEnabled = (v >> 7 & 0x01) > 0
-    setting.topic = (v >> 3 & 0x01) > 0
-    setting._streamOn = (v >> 1 & 0x01) > 0
-    return setting
+    let setting = new Setting();
+    setting.receiptEnabled = ((v >> 7) & 0x01) > 0;
+    setting.topic = ((v >> 3) & 0x01) > 0;
+    setting._streamOn = ((v >> 1) & 0x01) > 0;
+    return setting;
   }
 
   private boolToInt(v: boolean): number {
-    return v ? 1 : 0
+    return v ? 1 : 0;
   }
 }
 
@@ -99,8 +102,8 @@ export class ConnectPacket extends Packet {
 export class ConnackPacket extends Packet {
   /* tslint:disable-line */
   serverVersion!: number; // 服务端版本
-  serverKey!: string;     // 通过客户端的RSA公钥加密的服务端DH公钥
-  salt!: string;    // salt
+  serverKey!: string; // 通过客户端的RSA公钥加密的服务端DH公钥
+  salt!: string; // salt
   timeDiff!: BigNumber; // 客户端时间与服务器的差值，单位毫秒。
   reasonCode: number = 0; // 原因码
   nodeId!: BigNumber; // 节点ID
@@ -122,26 +125,26 @@ export class DisconnectPacket extends Packet {
 // 发送包
 export class SendPacket extends Packet {
   /* tslint:disable-line */
-  setting!: Setting // 设置
+  setting!: Setting; // 设置
   clientSeq!: number;
   clientMsgNo!: string; // 客户端唯一消息编号（用于消息去重）
   channelID!: string; // 频道ID
   channelType!: number; // 频道类型
-  expire?: number // 消息过期时间
+  expire?: number; // 消息过期时间
   fromUID!: string; // 发送UID
-  topic?: string
+  topic?: string;
   payload!: Uint8Array; // 负荷数据
   public get packetType() {
     return PacketType.SEND;
   }
   public veritifyString(payload: Uint8Array) {
-    const payloadStr = this.uint8ArrayToString(payload)
-    return `${this.clientSeq}${this.clientMsgNo}${this.channelID ?? ""}${this.channelType}${payloadStr}`
+    const payloadStr = this.uint8ArrayToString(payload);
+    return `${this.clientSeq}${this.clientMsgNo}${this.channelID ?? ''}${this.channelType}${payloadStr}`;
   }
   private uint8ArrayToString(data: Uint8Array) {
     const encodedString = String.fromCharCode.apply(null, Array.from(data));
     const decodedString = decodeURIComponent(escape(encodedString));
-    return decodedString
+    return decodedString;
   }
 }
 
@@ -153,16 +156,16 @@ export enum StreamFlag {
 // 收消息包
 export class RecvPacket extends Packet {
   /* tslint:disable-line */
-  setting!: Setting // 设置
-  msgKey!: string // 用于验证此消息是否合法（仿中间人篡改）
+  setting!: Setting; // 设置
+  msgKey!: string; // 用于验证此消息是否合法（仿中间人篡改）
   messageID!: string; // 消息ID
   messageSeq!: number; // 消息序列号
-  clientMsgNo!: string // 客户端唯一消息编号
+  clientMsgNo!: string; // 客户端唯一消息编号
   timestamp!: number; // 消息时间戳
   channelID!: string; // 频道ID
   channelType!: number; // 频道类型
-  expire?: number // 消息过期时间
-  topic?: string // topic
+  expire?: number; // 消息过期时间
+  topic?: string; // topic
   fromUID!: string; // 发送者UID
   payload!: Uint8Array; // 负荷数据
   public get packetType() {
@@ -170,13 +173,15 @@ export class RecvPacket extends Packet {
   }
 
   public get veritifyString() {
-    const payloadStr = this.uint8ArrayToString(this.payload)
-    return `${this.messageID}${this.messageSeq}${this.clientMsgNo}${this.timestamp}${this.fromUID ?? ""}${this.channelID ?? ""}${this.channelType}${payloadStr}`
+    const payloadStr = this.uint8ArrayToString(this.payload);
+    return `${this.messageID}${this.messageSeq}${this.clientMsgNo}${this.timestamp}${this.fromUID ?? ''}${
+      this.channelID ?? ''
+    }${this.channelType}${payloadStr}`;
   }
   private uint8ArrayToString(data: Uint8Array) {
     const encodedString = String.fromCharCode.apply(null, Array.from(data));
     const decodedString = decodeURIComponent(escape(encodedString));
-    return decodedString
+    return decodedString;
   }
 }
 // ping
@@ -215,19 +220,19 @@ export class RecvackPacket extends Packet {
 }
 
 export class SubPacket extends Packet {
-  setting!: number // 设置
-  clientMsgNo!: string // 客户端唯一消息编号
+  setting!: number; // 设置
+  clientMsgNo!: string; // 客户端唯一消息编号
   channelID!: string; // 频道ID
   channelType!: number; // 频道类型
   action = 0; // 0:订阅 1:取消订阅
-  param?: string // 参数
+  param?: string; // 参数
   public get packetType() {
     return PacketType.SUB;
   }
 }
 
 export class SubackPacket extends Packet {
-  clientMsgNo!: string // 客户端唯一消息编号
+  clientMsgNo!: string; // 客户端唯一消息编号
   channelID!: string; // 频道ID
   channelType!: number; // 频道类型
   action = 0; // 0:订阅 1:取消订阅
@@ -239,7 +244,7 @@ export class SubackPacket extends Packet {
 
 export class EventPacket extends Packet {
   /* tslint:disable-line */
-  id: string = "";
+  id: string = '';
   type!: string;
   timestamp: number = 0;
   data: Uint8Array = new Uint8Array(0);
@@ -249,8 +254,8 @@ export class EventPacket extends Packet {
 }
 
 export interface IProto {
-  encode(f: Packet): Uint8Array
-  decode(data: Uint8Array): Packet
+  encode(f: Packet): Uint8Array;
+  decode(data: Uint8Array): Packet;
 }
 
 export default class Proto implements IProto {
@@ -321,7 +326,7 @@ export default class Proto implements IProto {
   encodeSend(packet: SendPacket) {
     const enc = new Encoder();
     // setting
-    enc.writeByte(packet.setting.toUint8())
+    enc.writeByte(packet.setting.toUint8());
 
     // messageID
     enc.writeInt32(packet.clientSeq);
@@ -335,42 +340,42 @@ export default class Proto implements IProto {
     // channel
     enc.writeString(packet.channelID);
     enc.writeByte(packet.channelType);
-    if(serverVersion>=3) {
-      enc.writeInt32(packet.expire || 0)
+    if (serverVersion >= 3) {
+      enc.writeInt32(packet.expire || 0);
     }
     // msg key
-    const payload = Uint8Array.from(enc.stringToUint(SecurityManager.shared().encryption2(packet.payload)))
-    const msgKey = SecurityManager.shared().encryption(packet.veritifyString(payload))
-    enc.writeString(Md5.init(msgKey))
+    const payload = Uint8Array.from(enc.stringToUint(SecurityManager.shared().encryption2(packet.payload)));
+    const msgKey = SecurityManager.shared().encryption(packet.veritifyString(payload));
+    enc.writeString(Md5.init(msgKey));
 
     // topic
-    const setting = packet.setting
+    const setting = packet.setting;
     if (setting.topic) {
-      enc.writeString(packet.topic || "")
+      enc.writeString(packet.topic || '');
     }
 
     // payload
     if (payload) {
-      enc.writeBytes(Array.from(payload))
+      enc.writeBytes(Array.from(payload));
     }
     return enc.w;
   }
 
   encodeSub(packet: SubPacket) {
     const enc = new Encoder();
-    enc.writeByte(packet.setting)
-    enc.writeString(packet.clientMsgNo)
-    enc.writeString(packet.channelID)
-    enc.writeByte(packet.channelType)
-    enc.writeByte(packet.action)
-    enc.writeString(packet.param || '')
-    return enc.w
+    enc.writeByte(packet.setting);
+    enc.writeString(packet.clientMsgNo);
+    enc.writeString(packet.channelID);
+    enc.writeByte(packet.channelType);
+    enc.writeByte(packet.action);
+    enc.writeString(packet.param || '');
+    return enc.w;
   }
 
   decodeSuback(f: Packet, decode: Decoder) {
     const p = new SubackPacket();
     p.from(f);
-    p.clientMsgNo = decode.readString()
+    p.clientMsgNo = decode.readString();
     p.channelID = decode.readString();
     p.channelType = decode.readByte();
     p.action = decode.readByte();
@@ -389,17 +394,17 @@ export default class Proto implements IProto {
     p.from(f);
 
     if (f.hasServerVersion) {
-      p.serverVersion = decode.readByte()
-      serverVersion = p.serverVersion
-      console.log("服务器协议版本:",serverVersion)
+      p.serverVersion = decode.readByte();
+      serverVersion = p.serverVersion;
+      console.log('服务器协议版本:', serverVersion);
     }
 
     p.timeDiff = decode.readInt64();
     p.reasonCode = decode.readByte();
-    p.serverKey = decode.readString()
-    p.salt = decode.readString()
+    p.serverKey = decode.readString();
+    p.salt = decode.readString();
     if (p.serverVersion >= 4) {
-      p.nodeId = decode.readInt64()
+      p.nodeId = decode.readInt64();
     }
 
     return p;
@@ -414,23 +419,23 @@ export default class Proto implements IProto {
   decodeRecvPacket(f: Packet, decode: Decoder) {
     const p = new RecvPacket();
     p.from(f);
-    p.setting = Setting.fromUint8(decode.readByte())
-    p.msgKey = decode.readString()
+    p.setting = Setting.fromUint8(decode.readByte());
+    p.msgKey = decode.readString();
     p.fromUID = decode.readString();
     p.channelID = decode.readString();
     p.channelType = decode.readByte();
-    if(serverVersion>=3) {
-      p.expire = decode.readInt32()
+    if (serverVersion >= 3) {
+      p.expire = decode.readInt32();
     }
     p.clientMsgNo = decode.readString();
     p.messageID = decode.readInt64().toString();
     p.messageSeq = decode.readInt32();
     p.timestamp = decode.readInt32();
-    const setting = p.setting
+    const setting = p.setting;
     if (setting.topic) {
-      p.topic = decode.readString()
+      p.topic = decode.readString();
     }
-    p.payload = decode.readRemaining()
+    p.payload = decode.readRemaining();
     return p;
   }
   decodeSendackPacket(f: Packet, decode: Decoder) {
@@ -510,14 +515,13 @@ export default class Proto implements IProto {
     }
     return ret;
   }
-
 }
 
 // 获取uuid
 function getUUID() {
   return 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    var r = Math.random() * 16 | 0,
-      v = c == 'x' ? r : (r & 0x3 | 0x8);
+    var r = (Math.random() * 16) | 0,
+      v = c == 'x' ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
 }
