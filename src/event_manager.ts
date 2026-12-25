@@ -1,5 +1,5 @@
+import { utf8BytesToString } from './binary';
 import { EventPacket } from './proto';
-import { uint8ArrayToString } from './security';
 
 export type WKEventListener = (event: WKEvent) => void;
 
@@ -52,9 +52,8 @@ export class WKEvent extends EventPacket {
     this.timestamp = packet.timestamp;
     this.data = packet.data;
 
-    const text = String.fromCharCode.apply(null, Array.from(packet.data));
     try {
-      this.dataJson = JSON.parse(decodeURIComponent(escape(text)));
+      this.dataJson = JSON.parse(utf8BytesToString(packet.data));
     } catch (_) {
       this.dataJson = undefined;
     } // Malformed advisory events must not interrupt delivery.

@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js';
+import { utf8BytesToString } from './binary';
 
 export default class Decoder {
   data!: Uint8Array;
@@ -37,9 +38,9 @@ export default class Decoder {
     if (len <= 0) {
       return '';
     }
-    const strUint8Array = this.data.slice(this.offset, this.offset + len);
+    const strUint8Array = this.data.subarray(this.offset, this.offset + len);
     this.offset += len;
-    return this.uintToString(Array.from(strUint8Array));
+    return utf8BytesToString(strUint8Array);
   }
   // 读取剩余的字节
   readRemaining(): Uint8Array {
@@ -48,9 +49,7 @@ export default class Decoder {
     return data;
   }
   uintToString(array: any[]) {
-    const encodedString = String.fromCharCode.apply(null, array);
-    const decodedString = decodeURIComponent(escape(encodedString));
-    return decodedString;
+    return utf8BytesToString(array);
   }
   readVariableLength(): number {
     let multiplier = 0;

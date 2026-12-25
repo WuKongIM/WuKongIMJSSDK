@@ -2,6 +2,7 @@ import { EventPacket, RecvPacket, SendPacket, Setting, StreamFlag } from './prot
 import WKSDK from './index';
 import { MessageContentType } from './const';
 import { Buffer } from 'buffer';
+import { stringToUtf8Bytes, utf8BytesToString } from './binary';
 
 // ---------- 频道类型 ----------
 // 个人频道
@@ -51,7 +52,7 @@ export function decodePayload(payload: Uint8Array): MessageContent {
   let contentType = 0;
   try {
     if (payload && payload.length > 0) {
-      const decodedString = Buffer.from(payload).toString('utf8');
+      const decodedString = utf8BytesToString(payload);
       const contentObj = JSON.parse(decodedString);
       if (!contentObj || typeof contentObj !== 'object' || Array.isArray(contentObj)) {
         return new UnknownContent();
@@ -275,17 +276,11 @@ export class MessageContent {
 }
 
 function stringToUint8Array(str: string): Uint8Array {
-  const newStr = unescape(encodeURIComponent(str));
-  const arr = new Array<number>();
-  for (let i = 0, j = newStr.length; i < j; ++i) {
-    arr.push(newStr.charCodeAt(i));
-  }
-  const tmpUint8Array = new Uint8Array(arr);
-  return tmpUint8Array;
+  return stringToUtf8Bytes(str);
 }
 
 function uint8ArrayToString(fileData: Uint8Array) {
-  return Buffer.from(fileData).toString('utf8');
+  return utf8BytesToString(fileData);
 }
 
 export class MediaMessageContent extends MessageContent {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-25
+
+- Fix `RangeError: Maximum call stack size exceeded` when encoding, unpacking, verifying `msgKey`, or decrypting large WebSocket messages and events (such as inline Base64 audio or large streaming payloads) by replacing `String.fromCharCode.apply` and spread/`.push.apply` byte expansion across `ConnectManager`, `Encoder`, `Decoder`, `SecurityManager`, `Proto`, `ChatManager`, `MessageContent`, and `WKEvent` with stack-safe UTF-8 and binary buffer helpers (`WuKongIM/WuKongIM#1331`).
+
 ## 1.4.0-beta.2 - 2026-11-30
 
 - Gracefully fall back to `UnknownContent` (`[未知消息]`) in `decodePayload` and `Reply.decode` when a message payload is not a valid JSON object or its decoder throws, preventing malformed messages from failing conversation list or history sync.

@@ -1,4 +1,5 @@
 import { MessageContentType } from './const';
+import { concatUint8Arrays } from './binary';
 import { Guid } from './guid';
 import WKSDK from './index';
 import { Channel, MediaMessageContent, Message, MessageContent, SyncOptions, MessageSignalContent } from './model';
@@ -179,21 +180,20 @@ export class ChatManager {
     this.sendPacketQueue.push(p);
     if (!this.sendTimer) {
       this.sendTimer = setInterval(() => {
-        const sendData = new Array<number>();
+        const chunks: Uint8Array[] = [];
         let sendCount = 0;
         while (this.sendPacketQueue.length > 0) {
           const packet = this.sendPacketQueue.shift();
           if (packet) {
-            const packetData = Array.from(WKSDK.shared().config.proto.encode(packet));
-            sendData.push(...packetData);
+            chunks.push(WKSDK.shared().config.proto.encode(packet));
           }
           sendCount++;
           if (sendCount >= WKSDK.shared().config.sendCountOfEach) {
             break;
           }
         }
-        if (sendData.length > 0) {
-          WKSDK.shared().connectManager.send(new Uint8Array(sendData));
+        if (chunks.length > 0) {
+          WKSDK.shared().connectManager.send(concatUint8Arrays(chunks));
         }
       }, WKSDK.shared().config.sendFrequency);
     }
