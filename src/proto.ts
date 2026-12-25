@@ -3,6 +3,7 @@ import Decoder from './decoder';
 import BigNumber from 'bignumber.js';
 import { SecurityManager } from './security';
 import { Md5 } from 'md5-typescript';
+import { appendBytes, stringToUtf8Bytes, utf8BytesToString } from './binary';
 
 let serverVersion = 0; // 服务端返回的协议版本
 /* tslint:disable */
@@ -142,9 +143,7 @@ export class SendPacket extends Packet {
     return `${this.clientSeq}${this.clientMsgNo}${this.channelID ?? ''}${this.channelType}${payloadStr}`;
   }
   private uint8ArrayToString(data: Uint8Array) {
-    const encodedString = String.fromCharCode.apply(null, Array.from(data));
-    const decodedString = decodeURIComponent(escape(encodedString));
-    return decodedString;
+    return utf8BytesToString(data);
   }
 }
 
@@ -179,9 +178,7 @@ export class RecvPacket extends Packet {
     }${this.channelType}${payloadStr}`;
   }
   private uint8ArrayToString(data: Uint8Array) {
-    const encodedString = String.fromCharCode.apply(null, Array.from(data));
-    const decodedString = decodeURIComponent(escape(encodedString));
-    return decodedString;
+    return utf8BytesToString(data);
   }
 }
 // ping
@@ -344,7 +341,7 @@ export default class Proto implements IProto {
       enc.writeInt32(packet.expire || 0);
     }
     // msg key
-    const payload = Uint8Array.from(enc.stringToUint(SecurityManager.shared().encryption2(packet.payload)));
+    const payload = stringToUtf8Bytes(SecurityManager.shared().encryption2(packet.payload));
     const msgKey = SecurityManager.shared().encryption(packet.veritifyString(payload));
     enc.writeString(Md5.init(msgKey));
 
@@ -356,7 +353,7 @@ export default class Proto implements IProto {
 
     // payload
     if (payload) {
-      enc.writeBytes(Array.from(payload));
+      enc.writeBytes(payload);
     }
     return enc.w;
   }
@@ -454,7 +451,7 @@ export default class Proto implements IProto {
     enc.writeString(packet.id);
     enc.writeString(packet.type);
     enc.writeInt64(new BigNumber(packet.timestamp));
-    enc.writeBytes(Array.from(packet.data));
+    enc.writeBytes(packet.data);
     return enc.toUint8Array();
   }
 
@@ -481,7 +478,7 @@ export default class Proto implements IProto {
       this.encodeBool(f.noPersist);
     headers.push((f.packetType << 4) | typeAndFlags);
     const vLen = this.encodeVariableLength(remainingLength);
-    headers.push(...vLen);
+    appendBytes(headers, vLen);
     return headers;
   }
   decodeFramer(decode: Decoder): Packet {

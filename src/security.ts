@@ -1,6 +1,6 @@
 import CryptoJS from 'crypto-js';
 // import { StorageType, Direction,PreKeyType, SessionRecordType, SignalProtocolAddress, PreKeyPairType, KeyPairType, SignedPreKeyPairType, KeyHelper, SessionBuilder, SessionCipher, DeviceType, SignedPublicPreKeyType } from '@privacyresearch/libsignal-protocol-typescript';
-import * as buffer from 'buffer';
+import { latin1BytesToString, stringToUtf8Bytes, utf8BytesToString } from './binary';
 export class SecurityManager {
   aesKey!: string; // 消息加解密的aes key
   aesIV!: string; // 消息aes iv
@@ -134,7 +134,7 @@ export class SecurityManager {
   }
 
   public decryption(message: Uint8Array) {
-    const messageStr = this.uintToString(Array.from(message));
+    const messageStr = utf8BytesToString(message);
     const messagedecBase64 = CryptoJS.enc.Base64.parse(messageStr);
     const decrypted = CryptoJS.AES.decrypt(
       CryptoJS.enc.Base64.stringify(messagedecBase64),
@@ -146,18 +146,15 @@ export class SecurityManager {
         padding: CryptoJS.pad.Pkcs7,
       },
     );
-    return Uint8Array.from(buffer.Buffer.from(decrypted.toString(CryptoJS.enc.Utf8)));
+    return stringToUtf8Bytes(decrypted.toString(CryptoJS.enc.Utf8));
   }
 
   public encryption2(message: Uint8Array) {
-    const encodedString = String.fromCharCode.apply(null, Array.from(message));
-    const decodedString = decodeURIComponent(escape(encodedString));
+    const decodedString = utf8BytesToString(message);
     return this.encryption(decodedString);
   }
   public uintToString(array: any[]): string {
-    const encodedString = String.fromCharCode.apply(null, array);
-    // const decodedString = decodeURIComponent(escape(encodedString));
-    return encodedString;
+    return latin1BytesToString(array);
   }
 }
 
@@ -348,17 +345,5 @@ export function arrayBufferToString(b: ArrayBuffer): string {
 }
 
 export function uint8ArrayToString(arr: Uint8Array): string {
-  const end = arr.length;
-  let begin = 0;
-  if (begin === end) return '';
-  let chars: number[] = [];
-  const parts: string[] = [];
-  while (begin < end) {
-    chars.push(arr[begin++]);
-    if (chars.length >= 1024) {
-      parts.push(String.fromCharCode(...chars));
-      chars = [];
-    }
-  }
-  return parts.join('') + String.fromCharCode(...chars);
+  return latin1BytesToString(arr);
 }

@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js';
+import { appendBytes, stringToUtf8Array, stringToUtf8Bytes } from './binary';
 
 export default class Encoder {
   w: number[] = new Array();
@@ -7,8 +8,8 @@ export default class Encoder {
   writeByte(b: number) {
     this.w.push(b);
   }
-  writeBytes(b: number[]) {
-    this.w.push(...b);
+  writeBytes(b: number[] | Uint8Array) {
+    appendBytes(this.w, b);
   }
   /* tslint:disable */
   writeInt64(b: BigNumber) {
@@ -42,22 +43,16 @@ export default class Encoder {
   }
   writeString(s: string) {
     if (s && s.length > 0) {
-      let strArray = this.stringToUint(s);
-      this.writeInt16(strArray.length);
-      this.w.push(...strArray);
+      const strBytes = stringToUtf8Bytes(s);
+      this.writeInt16(strBytes.length);
+      appendBytes(this.w, strBytes);
     } else {
       this.writeInt16(0x00);
     }
   }
 
   stringToUint(str: string) {
-    let string = unescape(encodeURIComponent(str));
-    let charList = string.split('');
-    let uintArray = new Array();
-    for (let i = 0; i < charList.length; i++) {
-      uintArray.push(charList[i].charCodeAt(0));
-    }
-    return uintArray;
+    return stringToUtf8Array(str);
   }
 
   toUint8Array() {

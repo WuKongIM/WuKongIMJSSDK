@@ -18,6 +18,7 @@ import { SecurityManager } from './security';
 import { Guid } from './guid';
 
 import * as buffer from 'buffer';
+import { appendBytes, stringToUtf8Array } from './binary';
 import { WKWebsocket } from './websocket';
 
 // import * as SignalClient from '@signalapp/signal-client';
@@ -189,13 +190,7 @@ export class ConnectManager {
 
   /* tslint:disable */
   stringToUint(str: string) {
-    const string = unescape(encodeURIComponent(str));
-    const charList = string.split('');
-    const uintArray = new Array();
-    for (let i = 0; i < charList.length; i++) {
-      uintArray.push(charList[i].charCodeAt(0));
-    }
-    return uintArray;
+    return stringToUtf8Array(str);
   }
 
   connected() {
@@ -244,7 +239,7 @@ export class ConnectManager {
 
   unpacket(data: Uint8Array, callback: (data: Array<Array<number>>) => void) {
     try {
-      this.tempBufferData.push(...Array.from(data));
+      appendBytes(this.tempBufferData, data);
 
       let lenBefore, lenAfter;
       const dataList = new Array<Array<number>>();
@@ -263,6 +258,7 @@ export class ConnectManager {
       }
     } catch (error) {
       console.log('解码数据异常---->', error);
+      this.tempBufferData = [];
       this.reConnect();
     }
   }
