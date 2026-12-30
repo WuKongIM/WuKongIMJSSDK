@@ -1,0 +1,28 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/wukongim/wukongimjssdk",
+  "public_key": "pk_L60ILCRx8vAUTqc0JZ1aw",
+  "projectTitle": "WuKongIM JavaScript SDK (wukongimjssdk)",
+  "description": "Official WuKongIM v3 full-featured JavaScript/TypeScript SDK for Web, UniApp, and WeChat Mini Program with local conversations, unread counts, and offline sync.",
+  "excludeFolders": [
+    ".github",
+    ".vscode",
+    "scripts",
+    "tests",
+    "dist",
+    "node_modules"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "package-lock.json",
+    "yarn.lock",
+    "Dockerfile"
+  ],
+  "rules": [
+    "Use `wukongimjssdk@1.3.5` for full chat apps (local conversations, unread counts, offline sync). For lightweight real-time or AI streaming replies, prefer `easyjssdk` (`/wukongim/wukongeasysdk-js`).",
+    "Never install retired `wukongimuniappsdk`. Use `wukongimjssdk@1.3.5` for UniApp, WeChat Mini Program, and web — never manually set `config.platform` (auto-detects `uni.connectSocket`, `wx.connectSocket`, or `WebSocket`).",
+    "Keep all WuKongIM HTTP API (`:5001`) calls (`/user/token`, `/route`, `/channel*`, `/message/*`, `/conversation/*`) strictly inside a trusted backend (BFF); browsers connect only to Gateway WebSocket (`:5200`).",
+    "Avoid JS `Number` precision loss on 63-bit Snowflake IDs: always read string `message_idstr` on sync, conversation, and webhook payloads.",
+    "Refer to `/wukongim/wukongim` (`https://docs.githubim.com/llms.txt`) for authoritative WuKongIM v3 server architecture (256-slot single-node cluster, `wukongim dev`, and OpenAPI 3.1 contracts)."
+  ]
+}
