@@ -1,7 +1,10 @@
 
 ## 文档
 
-https://githubim.com/sdk/jssdk/intro.html
+- [WuKongIM v3 JavaScript SDK 官方文档](https://docs.githubim.com/en/sdk/javascript/quickstart)
+- [频道资料缓存与好友备注说明（`ChannelManager`：`fetchChannelInfo` vs `setChannleInfoForCache`）](docs/channel-info-and-cache.md)
+- [历史消息同步与分页语义（`ChatManager.syncMessages` / `SyncOptions` / `PullMode.Up` & `PullMode.Down`）](docs/message-sync-and-pagination.md)
+- [消息编辑接入文档](docs/message-editing.md)
 
 
 ## npm 或yarn安装
